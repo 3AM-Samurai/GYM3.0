@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080808" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IRON" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>IRON — 7-Day Split</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #080808; color: #eee; font-family: 'Courier New', monospace; height: 100%; overscroll-behavior: none; }
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    @keyframes fadeUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes pop { 0%,100%{transform:scale(1)}50%{transform:scale(1.3)} }
+    #root { max-width: 480px; margin: 0 auto; min-height: 100vh; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const DAYS = [
+  {
+    id: 0, day: "MON", label: "Monday", split: "CHEST", subtitle: "Heavy Compound + Volume",
+    accent: "#FF3D3D", icon: "◈",
+    exercises: [
+      { name: "Barbell Bench Press",       sets: 5, reps: "5",        rest: 180, intensity: "MAX",  tip: "Work up to a heavy 5RM. Bar to mid-chest, shoulder blades retracted. No bouncing." },
+      { name: "Incline Barbell Press",      sets: 4, reps: "6–8",      rest: 120, intensity: "HIGH", tip: "45° incline. Heavy enough that rep 8 is a grind. Upper chest dominance." },
+      { name: "Weighted Dips",              sets: 4, reps: "8–10",     rest: 90,  intensity: "HIGH", tip: "Add a plate or dumbbell. Lean forward for chest emphasis." },
+      { name: "Cable Flyes (Low-to-High)",  sets: 3, reps: "10–12",    rest: 60,  intensity: "MED",  tip: "Full stretch at bottom. Controlled negative, explosive positive." },
+      { name: "DB Pullover",                sets: 3, reps: "12",       rest: 60,  intensity: "MED",  tip: "Stretches chest under load. Keep slight elbow bend throughout." },
+      { name: "Push-Up Burnout",            sets: 2, reps: "Failure",  rest: 45,  intensity: "BURN", tip: "Wide grip. Go until you physically cannot push. Last set of the day." },
+    ],
+  },
+  {
+    id: 1, day: "TUE", label: "Tuesday", split: "BACK", subtitle: "Width + Thickness",
+    accent: "#3D8BFF", icon: "◆",
+    exercises: [
+      { name: "Deadlift",                   sets: 5, reps: "5",        rest: 180, intensity: "MAX",  tip: "King of all lifts. Conventional stance. Lock hips out hard at top." },
+      { name: "Weighted Pull-Ups",          sets: 4, reps: "6–8",      rest: 120, intensity: "HIGH", tip: "Add a plate via belt. Full dead hang at bottom, chin over bar at top." },
+      { name: "Barbell Bent-Over Row",      sets: 4, reps: "6–8",      rest: 120, intensity: "HIGH", tip: "Overhand grip. 45° torso angle. Drive elbows back, not arms." },
+      { name: "Chest-Supported DB Row",     sets: 3, reps: "10–12",    rest: 75,  intensity: "MED",  tip: "Chest on incline bench. Removes body English. Pure lat & mid-back work." },
+      { name: "Face Pull",                  sets: 4, reps: "15–20",    rest: 45,  intensity: "MED",  tip: "Rope to forehead, elbows high. Essential for shoulder health." },
+      { name: "Barbell Shrug",              sets: 3, reps: "12–15",    rest: 60,  intensity: "MED",  tip: "Heavy. Pause 1 second at top. For trap thickness." },
+    ],
+  },
+  {
+    id: 2, day: "WED", label: "Wednesday", split: "LEGS", subtitle: "Quads + Hamstrings + Glutes",
+    accent: "#00E5A0", icon: "▲",
+    exercises: [
+      { name: "Barbell Back Squat",         sets: 5, reps: "5",        rest: 180, intensity: "MAX",  tip: "Break parallel every single rep. No partial reps. Brace hard." },
+      { name: "Romanian Deadlift",          sets: 4, reps: "8–10",     rest: 120, intensity: "HIGH", tip: "Feel the hamstring stretch. Hinge at hips, bar stays close to legs." },
+      { name: "Leg Press",                  sets: 4, reps: "10–12",    rest: 90,  intensity: "HIGH", tip: "High and wide foot placement for glutes. Load it heavy." },
+      { name: "Bulgarian Split Squat",      sets: 3, reps: "10 each",  rest: 75,  intensity: "HIGH", tip: "Back foot elevated. Exposes imbalances. Use dumbbells or barbell." },
+      { name: "Leg Curl (Lying)",           sets: 4, reps: "10–12",    rest: 60,  intensity: "MED",  tip: "Slow 3-second negative. Most people rush this. Don't." },
+      { name: "Leg Extension",              sets: 3, reps: "12–15",    rest: 60,  intensity: "MED",  tip: "Pause 1s at top. Squeeze quad fully. Finishing movement." },
+      { name: "Standing Calf Raise",        sets: 5, reps: "15–20",    rest: 45,  intensity: "MED",  tip: "Full stretch at bottom. Pause at top. Calves need high volume." },
+    ],
+  },
+  {
+    id: 3, day: "THU", label: "Thursday", split: "SHOULDERS", subtitle: "Mass + Width + Detail",
+    accent: "#FFD93D", icon: "◉",
+    exercises: [
+      { name: "Seated BB Overhead Press",   sets: 5, reps: "5",        rest: 180, intensity: "MAX",  tip: "Seated removes leg drive — pure shoulder strength. As heavy as possible." },
+      { name: "DB Arnold Press",            sets: 4, reps: "8–10",     rest: 90,  intensity: "HIGH", tip: "Full rotation engages all three deltoid heads. Slow and deliberate." },
+      { name: "Heavy DB Lateral Raise",     sets: 5, reps: "10–12",    rest: 60,  intensity: "HIGH", tip: "Go heavier than feels comfortable. Slight body lean. Lead with elbows." },
+      { name: "Cable Lateral Raise",        sets: 3, reps: "15–20",    rest: 45,  intensity: "MED",  tip: "Drop set on final set. Burns the side delt to exhaustion." },
+      { name: "Rear Delt Fly (Machine)",    sets: 4, reps: "12–15",    rest: 60,  intensity: "MED",  tip: "Most neglected muscle. Critical for round, 3D shoulder look." },
+      { name: "Upright Row",                sets: 3, reps: "10–12",    rest: 60,  intensity: "MED",  tip: "Wide grip to protect shoulders. Pull to chin. Traps + side delts." },
+    ],
+  },
+  {
+    id: 4, day: "FRI", label: "Friday", split: "ARMS", subtitle: "Biceps + Triceps Annihilation",
+    accent: "#B66DFF", icon: "◇",
+    exercises: [
+      { name: "Close-Grip Bench Press",     sets: 4, reps: "6–8",      rest: 120, intensity: "HIGH", tip: "Compound tricep strength. Hands shoulder-width. Elbows tucked tight." },
+      { name: "EZ Bar Curl",                sets: 4, reps: "6–8",      rest: 90,  intensity: "HIGH", tip: "Heavy. Strict form. No swinging. Primary bicep mass builder." },
+      { name: "Skull Crushers",             sets: 4, reps: "8–10",     rest: 75,  intensity: "HIGH", tip: "EZ bar to forehead. Lower slow (3s). Tricep long head emphasis." },
+      { name: "Incline DB Curl",            sets: 3, reps: "10–12",    rest: 60,  intensity: "MED",  tip: "Seated on incline. Full stretch at bottom = maximum bicep recruitment." },
+      { name: "Tricep Pushdown (V-Bar)",    sets: 3, reps: "10–12",    rest: 60,  intensity: "MED",  tip: "Elbows pinned at sides. Flare handles at bottom to isolate lateral head." },
+      { name: "Hammer Curl",                sets: 3, reps: "12–15",    rest: 45,  intensity: "MED",  tip: "Brachialis builder. Adds arm thickness under the bicep." },
+      { name: "Overhead Tricep Extension",  sets: 3, reps: "10–12",    rest: 60,  intensity: "MED",  tip: "Full stretch at top. Long head only activates fully here." },
+      { name: "21s Curl Finisher",          sets: 2, reps: "21",       rest: 60,  intensity: "BURN", tip: "7 bottom half + 7 top half + 7 full range. Use 60% of normal weight." },
+    ],
+  },
+  {
+    id: 5, day: "SAT", label: "Saturday", split: "POWER", subtitle: "Full Body Strength Day",
+    accent: "#FF8C3D", icon: "★",
+    exercises: [
+      { name: "Power Clean",                sets: 5, reps: "3",        rest: 120, intensity: "MAX",  tip: "Explosive pull from floor to rack position. Develops total body power." },
+      { name: "Pause Squat",                sets: 4, reps: "4",        rest: 150, intensity: "HIGH", tip: "3-second pause at bottom. Kills the stretch reflex. Pure strength builder." },
+      { name: "Pendlay Row",                sets: 4, reps: "5",        rest: 120, intensity: "HIGH", tip: "Bar starts on floor each rep. Explosive pull. Builds back power." },
+      { name: "Push Press",                 sets: 4, reps: "5",        rest: 120, intensity: "HIGH", tip: "Use legs to drive the bar up, lock out with shoulders. Overhead power." },
+      { name: "Weighted Chin-Up",           sets: 3, reps: "5",        rest: 90,  intensity: "HIGH", tip: "Supinated grip. Heavy. Controlled negative. Bicep + back combo." },
+      { name: "Farmer's Carry",             sets: 4, reps: "40m",      rest: 90,  intensity: "MED",  tip: "Heavy dumbbells. Walk tall, grip hard. Grip + traps + core + everything." },
+    ],
+  },
+  {
+    id: 6, day: "SUN", label: "Sunday", split: "CORE", subtitle: "Core + Conditioning",
+    accent: "#FF3DAA", icon: "✦",
+    exercises: [
+      { name: "Weighted Cable Crunch",      sets: 4, reps: "15–20",    rest: 60,  intensity: "HIGH", tip: "Round your spine fully — it's a spine flex, not a hip flex. Go heavy." },
+      { name: "Hanging Leg Raise",          sets: 4, reps: "12–15",    rest: 60,  intensity: "HIGH", tip: "Dead hang start. Slow controlled raise. Pause at top. Zero momentum." },
+      { name: "Ab Wheel Rollout",           sets: 4, reps: "10–12",    rest: 75,  intensity: "HIGH", tip: "Brace core hard. Full extension if possible. Do NOT let hips sag." },
+      { name: "Decline Sit-Up",             sets: 3, reps: "15–20",    rest: 60,  intensity: "MED",  tip: "Add a plate to chest when bodyweight is easy. Full range of motion." },
+      { name: "Pallof Press",               sets: 3, reps: "12 each",  rest: 45,  intensity: "MED",  tip: "Anti-rotation core stability. Keep hips square. Slow and controlled." },
+      { name: "Plank to Failure",           sets: 3, reps: "Max hold", rest: 60,  intensity: "BURN", tip: "Squeeze glutes + core. Don't let hips drop. Beat your time each set." },
+      { name: "HIIT Treadmill",             sets: 1, reps: "20 min",   rest: 0,   intensity: "BURN", tip: "30s sprint / 60s walk × 12 rounds. Burns fat, keeps you lean while building." },
+    ],
+  },
+];
+
+const DAY_MAP = { 0: 6, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 };
+
+const INTENSITY = {
+  MAX:  { color: "#FF3D3D", bg: "#FF3D3D18", label: "MAX"  },
+  HIGH: { color: "#FF8C3D", bg: "#FF8C3D18", label: "HIGH" },
+  MED:  { color: "#00E5A0", bg: "#00E5A018", label: "MOD"  },
+  BURN: { color: "#B66DFF", bg: "#B66DFF18", label: "BURN" },
+};
+
+const NUTRITION = [
+  { label: "Calories", value: "3,000–3,200", unit: "kcal/day", icon: "🔥", color: "#FF3D3D" },
+  { label: "Protein",  value: "180–200",     unit: "g/day",    icon: "🥩", color: "#FF8C3D" },
+  { label: "Carbs",    value: "350–400",     unit: "g/day",    icon: "🍚", color: "#FFD93D" },
+  { label: "Fats",     value: "70–90",       unit: "g/day",    icon: "🥑", color: "#00E5A0" },
+  { label: "Water",    value: "4+",          unit: "L/day",    icon: "💧", color: "#3D8BFF" },
+];
+
+const STORAGE_KEY = "iron_history_v1";
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
+}
+function saveHistory(h) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(h)); } catch {}
+}
+
+function useRestTimer() {
+  const [seconds, setSeconds] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [total,   setTotal]   = useState(0);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (running && seconds > 0) {
+      ref.current = setInterval(() => setSeconds(s => {
+        if (s <= 1) { clearInterval(ref.current); setRunning(false); return 0; }
+        return s - 1;
+      }), 1000);
+    }
+    return () => clearInterval(ref.current);
+  }, [running, seconds]);
+
+  const start = (s) => { clearInterval(ref.current); setTotal(s); setSeconds(s); setRunning(true); };
+  const stop  = ()  => { clearInterval(ref.current); setRunning(false); setSeconds(0); };
+  const pct   = total > 0 ? ((total - seconds) / total) * 100 : 0;
+  return { seconds, running, pct, start, stop };
+}
+
+function TimerRing({ seconds, pct, accent }) {
+  const r = 28, circ = 2 * Math.PI * r;
+  return (
+    <div style={{ position: "relative", width: 72, height: 72, flexShrink: 0 }}>
+      <svg width="72" height="72" style={{ transform: "rotate(-90deg)" }}>
+        <circle cx="36" cy="36" r={r} fill="none" stroke="#1a1a1a" strokeWidth="4" />
+        <circle cx="36" cy="36" r={r} fill="none" stroke={accent} strokeWidth="4"
+          strokeDasharray={circ} strokeDashoffset={circ * (1 - pct / 100)}
+          style={{ transition: "stroke-dashoffset 1s linear" }} />
+      </svg>
+      <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+        <span style={{ fontSize: 16, fontWeight: "bold", color: accent, fontFamily: "monospace" }}>{seconds}</span>
+        <span style={{ fontSize: 8, color: "#444", letterSpacing: 1 }}>SEC</span>
+      </div>
+    </div>
+  );
+}
+
+function ExerciseCard({ ex, accent, index, completedSets, onSetDone, timer }) {
+  const [expanded, setExpanded] = useState(false);
+  const inten     = INTENSITY[ex.intensity] || INTENSITY.MED;
+  const totalSets = ex.sets || 0;
+  const done      = completedSets[index] || 0;
+  const allDone   = totalSets > 0 && done >= totalSets;
+
+  return (
+    <div style={{
+      background: allDone ? "#0d1a0d" : "#0e0e0e",
+      border: `1px solid ${allDone ? accent + "60" : expanded ? accent + "35" : "#1e1e1e"}`,
+      borderRadius: 12, marginBottom: 8, overflow: "hidden", transition: "all 0.2s",
+      opacity: allDone ? 0.65 : 1,
+    }}>
+      <div style={{ display: "flex", alignItems: "center", padding: "12px 14px", gap: 10, cursor: "pointer" }}
+        onClick={() => setExpanded(e => !e)}>
+        {totalSets > 0 && (
+          <div style={{ display: "flex", gap: 3, flexShrink: 0 }}>
+            {Array.from({ length: totalSets }).map((_, i) => (
+              <div key={i}
+                onClick={e => { e.stopPropagation(); onSetDone(index, i, ex.rest); }}
+                style={{
+                  width: 10, height: 10, borderRadius: "50%",
+                  background: i < done ? accent : "#1e1e1e",
+                  border: `1.5px solid ${i < done ? accent : "#333"}`,
+                  cursor: "pointer", transition: "all 0.15s", flexShrink: 0,
+                }} />
+            ))}
+          </div>
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{
+            fontSize: 13, fontWeight: "600", color: allDone ? "#555" : "#e8e8e8",
+            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+            textDecoration: allDone ? "line-through" : "none",
+            fontFamily: "'Courier New', monospace",
+          }}>
+            {ex.name}
+          </div>
+          <div style={{ display: "flex", gap: 6, marginTop: 5, flexWrap: "wrap" }}>
+            {totalSets > 0 && (
+              <span style={{ fontSize: 9, letterSpacing: 1, color: accent, background: accent + "18", padding: "2px 7px", borderRadius: 4 }}>
+                {ex.sets}×{ex.reps}
+              </span>
+            )}
+            <span style={{ fontSize: 9, letterSpacing: 1, color: inten.color, background: inten.bg, padding: "2px 7px", borderRadius: 4 }}>
+              {inten.label}
+            </span>
+            {ex.rest > 0 && (
+              <span style={{ fontSize: 9, color: "#444", background: "#151515", padding: "2px 7px", borderRadius: 4 }}>
+                ⏱ {ex.rest}s
+              </span>
+            )}
+          </div>
+        </div>
+        {allDone
+          ? <span style={{ fontSize: 16, color: accent }}>✓</span>
+          : <span style={{ fontSize: 10, color: "#333", display: "inline-block", transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>▼</span>
+        }
+      </div>
+      {expanded && !allDone && (
+        <div style={{ padding: "0 14px 14px", borderTop: "1px solid #1a1a1a" }}>
+          <div style={{ fontSize: 12, color: "#888", lineHeight: 1.7, paddingTop: 10, fontStyle: "italic" }}>
+            <span style={{ color: accent, marginRight: 6 }}>›</span>{ex.tip}
+          </div>
+          {ex.rest > 0 && (
+            <button onClick={() => timer.running ? timer.stop() : timer.start(ex.rest)}
+              style={{
+                marginTop: 10, padding: "6px 14px",
+                background: timer.running ? "#1a1a1a" : accent + "20",
+                border: `1px solid ${accent}50`, borderRadius: 6,
+                color: accent, fontSize: 10, letterSpacing: 2,
+                cursor: "pointer", fontFamily: "'Courier New', monospace",
+              }}>
+              {timer.running ? "STOP TIMER" : `START ${ex.rest}s REST`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WorkoutScreen({ day, completedSets, onSetDone, timer, onFinish }) {
+  const totalSets = day.exercises.reduce((a, e) => a + (e.sets || 0), 0);
+  const doneSets  = Object.values(completedSets).reduce((a, v) => a + v, 0);
+  const pct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
+
+  return (
+    <div style={{ paddingBottom: 100 }}>
+      <div style={{
+        padding: "20px 20px 16px",
+        background: `linear-gradient(135deg, ${day.accent}15 0%, transparent 60%)`,
+        borderBottom: "1px solid #1a1a1a",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div>
+            <div style={{ fontSize: 10, letterSpacing: 4, color: day.accent, marginBottom: 4 }}>{day.day} · {day.split}</div>
+            <div style={{ fontSize: 26, fontWeight: "900", letterSpacing: -1, color: "#f0f0f0", fontFamily: "'Courier New', monospace" }}>{day.split}</div>
+            <div style={{ fontSize: 11, color: "#444", marginTop: 2, letterSpacing: 2 }}>{day.subtitle.toUpperCase()}</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontSize: 28, fontWeight: "900", color: day.accent, fontFamily: "monospace" }}>{pct}%</div>
+            <div style={{ fontSize: 9, color: "#333", letterSpacing: 2 }}>{doneSets}/{totalSets} SETS</div>
+          </div>
+        </div>
+        <div style={{ marginTop: 12, height: 3, background: "#1a1a1a", borderRadius: 2 }}>
+          <div style={{ height: "100%", width: `${pct}%`, background: day.accent, borderRadius: 2, transition: "width 0.3s" }} />
+        </div>
+      </div>
+
+      {timer.running && (
+        <div style={{
+          display: "flex", alignItems: "center", gap: 12,
+          padding: "12px 20px", background: "#0e0e0e",
+          borderBottom: `2px solid ${day.accent}`,
+        }}>
+          <TimerRing seconds={timer.seconds} pct={timer.pct} accent={day.accent} />
+          <div>
+            <div style={{ fontSize: 11, color: day.accent, letterSpacing: 3 }}>REST TIMER</div>
+            <div style={{ fontSize: 13, color: "#666", marginTop: 2 }}>Next set in {timer.seconds}s</div>
+          </div>
+          <button onClick={timer.stop} style={{
+            marginLeft: "auto", padding: "6px 12px",
+            background: "none", border: "1px solid #333", borderRadius: 6,
+            color: "#555", fontSize: 10, cursor: "pointer",
+          }}>SKIP</button>
+        </div>
+      )}
+
+      <div style={{ padding: "16px 16px 0" }}>
+        {day.exercises.map((ex, i) => (
+          <ExerciseCard key={i} ex={ex} accent={day.accent} index={i}
+            completedSets={completedSets} onSetDone={onSetDone} timer={timer} />
+        ))}
+      </div>
+
+      {pct === 100 && (
+        <div style={{ padding: "16px" }}>
+          <button onClick={onFinish} style={{
+            width: "100%", padding: "16px",
+            background: day.accent, border: "none", borderRadius: 12,
+            color: "#000", fontSize: 14, fontWeight: "900",
+            fontFamily: "'Courier New', monospace", letterSpacing: 3, cursor: "pointer",
+          }}>✓ WORKOUT COMPLETE</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NutritionScreen() {
+  return (
+    <div style={{ padding: 20 }}>
+      <div style={{ fontSize: 10, letterSpacing: 4, color: "#555", marginBottom: 20 }}>DAILY TARGETS</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
+        {NUTRITION.map((n, i) => (
+          <div key={i} style={{
+            background: "#0e0e0e", border: "1px solid #1e1e1e", borderRadius: 12,
+            padding: "16px", display: "flex", alignItems: "center", gap: 14,
+          }}>
+            <span style={{ fontSize: 24 }}>{n.icon}</span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 10, color: "#444", letterSpacing: 2, textTransform: "uppercase" }}>{n.label}</div>
+              <div style={{ fontSize: 20, fontWeight: "bold", color: n.color, fontFamily: "monospace", marginTop: 2 }}>
+                {n.value} <span style={{ fontSize: 11, color: "#555" }}>{n.unit}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 10, letterSpacing: 4, color: "#555", marginBottom: 16 }}>MEAL TIMING</div>
+      {[
+        ["Pre-Workout",    "Carbs + protein 60–90 min before. Rice + chicken or oats + whey."],
+        ["Post-Workout",   "Protein + fast carbs within 30 min. Whey shake + banana."],
+        ["Before Bed",     "Casein protein slows digestion. Greek yogurt or cottage cheese."],
+        ["Throughout Day", "Space meals 3–4 hours apart. Never skip breakfast."],
+      ].map(([t, d]) => (
+        <div key={t} style={{ background: "#0e0e0e", border: "1px solid #1e1e1e", borderRadius: 10, padding: "12px 14px", marginBottom: 8 }}>
+          <div style={{ fontSize: 11, color: "#FF8C3D", marginBottom: 4, letterSpacing: 1 }}>{t}</div>
+          <div style={{ fontSize: 12, color: "#666", lineHeight: 1.6 }}>{d}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProgressScreen({ history, onClear }) {
+  const workoutCounts = DAYS.map(d => ({
+    split: d.split, accent: d.accent,
+    count: history.filter(h => h.split === d.split).length,
+  }));
+  const total = history.length;
+  const streak = (() => {
+    if (!history.length) return 0;
+    const today = new Date(); let s = 0;
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      if (history.some(h => new Date(h.date).toDateString() === d.toDateString())) s++;
+      else if (i > 0) break;
+    }
+    return s;
+  })();
+
+  return (
+    <div style={{ padding: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 24 }}>
+        {[{ label: "Total Workouts", value: total, color: "#FF3D3D" }, { label: "Day Streak", value: streak, color: "#FFD93D" }].map(s => (
+          <div key={s.label} style={{ background: "#0e0e0e", border: `1px solid ${s.color}30`, borderRadius: 12, padding: "16px", textAlign: "center" }}>
+            <div style={{ fontSize: 36, fontWeight: "900", color: s.color, fontFamily: "monospace" }}>{s.value}</div>
+            <div style={{ fontSize: 9, color: "#444", letterSpacing: 2, marginTop: 4 }}>{s.label.toUpperCase()}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 10, letterSpacing: 4, color: "#555", marginBottom: 14 }}>SESSIONS PER MUSCLE</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 24 }}>
+        {workoutCounts.map(w => (
+          <div key={w.split} style={{ background: "#0e0e0e", borderRadius: 10, padding: "12px 14px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+              <span style={{ fontSize: 11, color: "#aaa", letterSpacing: 2 }}>{w.split}</span>
+              <span style={{ fontSize: 11, color: w.accent, fontWeight: "bold" }}>{w.count}×</span>
+            </div>
+            <div style={{ height: 4, background: "#1a1a1a", borderRadius: 2 }}>
+              <div style={{ height: "100%", width: `${Math.min(100, w.count * 20)}%`, background: w.accent, borderRadius: 2, transition: "width 0.5s" }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      {history.length === 0 && (
+        <div style={{ textAlign: "center", padding: "40px 20px", color: "#333", fontSize: 13, letterSpacing: 1 }}>
+          Complete your first workout<br />to start tracking progress.
+        </div>
+      )}
+      {history.length > 0 && (
+        <>
+          <div style={{ fontSize: 10, letterSpacing: 4, color: "#555", marginBottom: 14 }}>RECENT SESSIONS</div>
+          {history.slice(-5).reverse().map((h, i) => (
+            <div key={i} style={{
+              background: "#0e0e0e", border: "1px solid #1e1e1e", borderRadius: 10,
+              padding: "12px 14px", marginBottom: 8,
+              display: "flex", justifyContent: "space-between", alignItems: "center",
+            }}>
+              <div>
+                <div style={{ fontSize: 13, color: "#ddd", fontWeight: "bold" }}>{h.split}</div>
+                <div style={{ fontSize: 10, color: "#444", marginTop: 2 }}>
+                  {new Date(h.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+                </div>
+              </div>
+              <div style={{ fontSize: 11, color: "#00E5A0" }}>{h.sets} sets</div>
+            </div>
+          ))}
+          <button onClick={onClear} style={{
+            marginTop: 16, width: "100%", padding: "10px",
+            background: "none", border: "1px solid #2a1a1a", borderRadius: 8,
+            color: "#522", fontSize: 10, letterSpacing: 2, cursor: "pointer",
+            fontFamily: "'Courier New', monospace",
+          }}>RESET ALL DATA</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [screen,        setScreen]        = useState("home");
+  const [activeDay,     setActiveDay]     = useState(0);
+  const [completedSets, setCompletedSets] = useState({});
+  const [history,       setHistory]       = useState(loadHistory);
+  const [celebrating,   setCelebrating]   = useState(false);
+  const timer = useRestTimer();
+
+  const day      = DAYS[activeDay];
+  const todayIdx = DAY_MAP[new Date().getDay()];
+
+  const startWorkout = (idx) => {
+    setActiveDay(idx);
+    setCompletedSets({});
+    timer.stop();
+    setScreen("workout");
+  };
+
+  const handleSetDone = (exIdx, setIdx, rest) => {
+    setCompletedSets(prev => {
+      const cur       = prev[exIdx] || 0;
+      const totalSets = DAYS[activeDay].exercises[exIdx].sets || 0;
+      if (setIdx === cur && cur < totalSets) {
+        if (rest > 0) timer.start(rest);
+        return { ...prev, [exIdx]: cur + 1 };
+      }
+      return prev;
+    });
+  };
+
+  const handleFinish = () => {
+    const sets = Object.values(completedSets).reduce((a, v) => a + v, 0);
+    const newHistory = [...history, { split: day.split, date: Date.now(), sets }];
+    setHistory(newHistory);
+    saveHistory(newHistory);
+    setCelebrating(true);
+    setTimeout(() => { setCelebrating(false); setScreen("home"); setCompletedSets({}); }, 2500);
+  };
+
+  const handleClear = () => {
+    if (confirm("Reset all workout history?")) {
+      setHistory([]);
+      saveHistory([]);
+    }
+  };
+
+  if (celebrating) return (
+    <div style={{
+      position: "fixed", inset: 0, background: "#050505",
+      display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center",
+      fontFamily: "'Courier New', monospace",
+    }}>
+      <div style={{ fontSize: 64, marginBottom: 16 }}>💪</div>
+      <div style={{ fontSize: 28, fontWeight: "900", color: day.accent, letterSpacing: -1 }}>CRUSHED IT</div>
+      <div style={{ fontSize: 12, color: "#555", marginTop: 8, letterSpacing: 3 }}>{day.split} COMPLETE</div>
+    </div>
+  );
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#080808", color: "#eee", fontFamily: "'Courier New', monospace", maxWidth: 480, margin: "0 auto" }}>
+      {/* NAV */}
+      <div style={{
+        position: "sticky", top: 0, zIndex: 50,
+        background: "#080808dd", backdropFilter: "blur(12px)",
+        borderBottom: "1px solid #141414",
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        padding: "0 20px", height: 52,
+      }}>
+        {screen !== "home"
+          ? <button onClick={() => setScreen("home")} style={{ background: "none", border: "none", color: "#555", fontSize: 20, cursor: "pointer" }}>←</button>
+          : <div style={{ fontSize: 11, letterSpacing: 4, color: "#333" }}>IRON</div>
+        }
+        <div style={{ fontSize: 11, letterSpacing: 4, color: "#eee" }}>
+          {screen === "home" ? "PROGRAMME" : screen === "workout" ? day.split : screen === "nutrition" ? "NUTRITION" : "PROGRESS"}
+        </div>
+        <div style={{ width: 40 }} />
+      </div>
+
+      {/* HOME */}
+      {screen === "home" && (
+        <div style={{ animation: "fadeUp 0.3s ease", paddingBottom: 40 }}>
+          <div style={{ padding: "28px 20px 20px" }}>
+            <div style={{ fontSize: 10, color: "#333", letterSpacing: 4, marginBottom: 8 }}>AGGRESSIVE MUSCLE REBUILD</div>
+            <div style={{ fontSize: 34, fontWeight: "900", letterSpacing: -2, lineHeight: 1 }}>
+              7-DAY<br /><span style={{ color: "#FF3D3D" }}>SPLIT</span>
+            </div>
+            <div style={{ fontSize: 11, color: "#444", marginTop: 8, letterSpacing: 1 }}>18 · 85 KG · 6FT+ · BUILD MODE</div>
+          </div>
+
+          <div style={{ display: "flex", borderTop: "1px solid #141414", borderBottom: "1px solid #141414", background: "#0a0a0a", marginBottom: 24 }}>
+            {[
+              { v: history.length, l: "Workouts" },
+              { v: DAYS.reduce((a, d) => a + d.exercises.reduce((b, e) => b + (e.sets || 0), 0), 0), l: "Weekly Sets" },
+              { v: "5×5", l: "Strength Base" },
+            ].map((s, i) => (
+              <div key={i} style={{ flex: 1, textAlign: "center", padding: "12px 0", borderRight: i < 2 ? "1px solid #141414" : "none" }}>
+                <div style={{ fontSize: 18, fontWeight: "900", color: "#eee" }}>{s.v}</div>
+                <div style={{ fontSize: 9, color: "#333", letterSpacing: 1, marginTop: 2 }}>{s.l}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Today card */}
+          <div style={{ padding: "0 16px", marginBottom: 20 }}>
+            <div style={{ fontSize: 9, letterSpacing: 3, color: "#333", marginBottom: 10 }}>TODAY'S WORKOUT</div>
+            <div onClick={() => startWorkout(todayIdx)} style={{
+              background: `linear-gradient(135deg, ${DAYS[todayIdx].accent}20, #0e0e0e)`,
+              border: `1px solid ${DAYS[todayIdx].accent}40`,
+              borderRadius: 14, padding: "20px 18px",
+              cursor: "pointer", display: "flex", alignItems: "center", gap: 14,
+            }}>
+              <div style={{
+                width: 48, height: 48, borderRadius: 10,
+                background: DAYS[todayIdx].accent + "20",
+                border: `1.5px solid ${DAYS[todayIdx].accent}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 22, color: DAYS[todayIdx].accent,
+              }}>
+                {DAYS[todayIdx].icon}
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 17, fontWeight: "900", color: "#f0f0f0" }}>{DAYS[todayIdx].split}</div>
+                <div style={{ fontSize: 10, color: "#555", marginTop: 3 }}>{DAYS[todayIdx].subtitle}</div>
+              </div>
+              <div style={{ padding: "8px 14px", background: DAYS[todayIdx].accent, borderRadius: 8, fontSize: 10, color: "#000", fontWeight: "bold", letterSpacing: 2 }}>
+                START
+              </div>
+            </div>
+          </div>
+
+          {/* Full week */}
+          <div style={{ padding: "0 16px", marginBottom: 20 }}>
+            <div style={{ fontSize: 9, letterSpacing: 3, color: "#333", marginBottom: 10 }}>FULL WEEK</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {DAYS.map((d, i) => {
+                const done = history.some(h => h.split === d.split && new Date(h.date).toDateString() === new Date().toDateString());
+                return (
+                  <div key={i} onClick={() => startWorkout(i)} style={{
+                    display: "flex", alignItems: "center", gap: 12,
+                    padding: "11px 14px", borderRadius: 10,
+                    background: i === todayIdx ? d.accent + "12" : "#0e0e0e",
+                    border: `1px solid ${i === todayIdx ? d.accent + "30" : "#1a1a1a"}`,
+                    cursor: "pointer",
+                  }}>
+                    <div style={{ width: 32, height: 32, borderRadius: 8, background: d.accent + "15", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, color: d.accent }}>
+                      {d.icon}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 12, color: "#ddd", fontWeight: "600" }}>{d.split}</div>
+                      <div style={{ fontSize: 9, color: "#444", marginTop: 1 }}>{d.day} · {d.subtitle}</div>
+                    </div>
+                    {done
+                      ? <span style={{ fontSize: 14, color: d.accent }}>✓</span>
+                      : i === todayIdx
+                        ? <span style={{ fontSize: 9, color: d.accent, background: d.accent + "18", padding: "3px 8px", borderRadius: 4, letterSpacing: 2 }}>TODAY</span>
+                        : <span style={{ fontSize: 10, color: "#222" }}>›</span>
+                    }
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ padding: "0 16px", display: "flex", gap: 8 }}>
+            <button onClick={() => setScreen("nutrition")} style={{ flex: 1, padding: "12px", background: "#0e0e0e", border: "1px solid #1e1e1e", borderRadius: 10, color: "#888", fontSize: 10, letterSpacing: 2, cursor: "pointer", fontFamily: "'Courier New', monospace" }}>🥩 NUTRITION</button>
+            <button onClick={() => setScreen("progress")}  style={{ flex: 1, padding: "12px", background: "#0e0e0e", border: "1px solid #1e1e1e", borderRadius: 10, color: "#888", fontSize: 10, letterSpacing: 2, cursor: "pointer", fontFamily: "'Courier New', monospace" }}>📈 PROGRESS</button>
+          </div>
+        </div>
+      )}
+
+      {screen === "workout" && (
+        <div style={{ animation: "fadeUp 0.3s ease" }}>
+          <WorkoutScreen day={day} completedSets={completedSets} onSetDone={handleSetDone} timer={timer} onFinish={handleFinish} />
+        </div>
+      )}
+
+      {screen === "nutrition" && (
+        <div style={{ animation: "fadeUp 0.3s ease" }}>
+          <NutritionScreen />
+        </div>
+      )}
+
+      {screen === "progress" && (
+        <div style={{ animation: "fadeUp 0.3s ease" }}>
+          <ProgressScreen history={history} onClear={handleClear} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+<script>
+// Register service worker for offline support
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'iron-v1';
+    const ASSETS = [self.location.href];
+    self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))));
+    self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(blob));
+}
+</script>
+</body>
+</html>
